@@ -1,0 +1,10 @@
+﻿id,created_at,from_name,from_member_number,to_name,to_member_number,note,meeting
+8,2026-08-07T21:38:05,Aisha Khan,BNI001,Raj Malhotra,BNI002,Need a referral for a new client startup.,
+9,2026-08-07T21:39:31,Aisha Khan,BNI001,Sofia Reyes,BNI003,test,
+10,2026-08-07T21:39:37,Aisha Khan,BNI001,Tom Okafor,BNI006,filler,
+11,2026-08-07T21:39:45,Aisha Khan,BNI001,Chapter Admin,ADMIN001,checkup,
+12,2026-08-07T21:39:50,Aisha Khan,BNI001,Raj Malhotra,BNI002,a,
+13,2026-08-07T21:46:31,Chapter Admin,ADMIN001,Aisha Khan,BNI001,Client closes on a property — needs your help.,
+14,2026-08-08T18:12:23,Raj Malhotra,BNI002,Aisha Khan,BNI001,mr. white,
+15,2026-08-08T18:17:53,Sofia Reyes,BNI003,Daniel Wu,BNI004,"A Stock Broker, { description }",
+16,2026-08-08T18:20:45,Meera Nair,BNI005,Daniel Wu,BNI004,"mr white, experience 7 years",

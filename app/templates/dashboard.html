@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · Referral Portal{% endblock %}
+{% block body %}
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark">BN</span>
+    Referral Portal
+  </div>
+  <nav class="topbar-links">
+    <a class="link-btn active" href="/">Dashboard</a>
+    <button class="link-btn admin-link hidden" id="admin-link">Admin</button>
+    <button class="link-btn danger" id="logout-btn">Sign out</button>
+  </nav>
+</header>
+
+<main class="wrap wrap-wide">
+  <div class="dash-grid">
+    <div class="dash-main">
+      <div id="profile-card" class="card card-pad profile"></div>
+
+      <section class="section">
+        <h2 class="section-title">My Referrals</h2>
+        <div class="stats">
+          <div class="card stat given">
+            <span class="num" id="count-given">–</span>
+            <span class="label">Given</span>
+          </div>
+          <div class="card stat received">
+            <span class="num" id="count-received">–</span>
+            <span class="label">Received</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <h2 class="section-title">Give a referral</h2>
+        <div class="card card-pad">
+          <form id="referral-form" novalidate>
+            <div class="field">
+              <label for="to_user_id">Select member</label>
+              <select id="to_user_id" name="to_user_id" required>
+                <option value="" disabled selected>Choose a member…</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="note">Note</label>
+              <textarea id="note" name="note" placeholder="What they need, who to connect, any context…" required></textarea>
+            </div>
+            <button class="btn btn-block" id="referral-btn" type="submit">Give referral</button>
+          </form>
+        </div>
+      </section>
+    </div>
+
+    <aside class="dash-side">
+      <section class="section">
+        <h2 class="section-title">Recent activity</h2>
+        <div class="card card-pad history-card">
+          <div id="history-list" class="history-scroll"></div>
+        </div>
+      </section>
+    </aside>
+  </div>
+
+  <section class="section requests-section">
+    <h2 class="section-title">Request a referral?</h2>
+    <div class="card card-pad">
+      <p class="requests-sub">Post what you're looking for — other members can send you a referral to close it.</p>
+      <div class="requests-grid">
+        <div>
+          <form id="request-form" novalidate>
+            <div class="field">
+              <label for="request-note">What do you need?</label>
+              <textarea id="request-note" name="request-note" placeholder="e.g. I need a mortgage broker for two clients closing next month." required></textarea>
+            </div>
+            <button class="btn btn-block" id="request-btn" type="submit">Post request</button>
+          </form>
+        </div>
+        <div>
+          <div id="requests-list"></div>
+        </div>
+      </div>
+      <div class="requests-mine">
+        <h3 class="section-title">My requests</h3>
+        <div id="my-requests-list"></div>
+      </div>
+    </div>
+  </section>
+</main>
+{% endblock %}
+{% block scripts %}
+<script src="/static/js/dashboard.js"></script>
+{% endblock %}

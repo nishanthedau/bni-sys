@@ -1,0 +1,11 @@
+.env
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+storage/photos/*
+storage/logs/*
+!storage/photos/.gitkeep
+!storage/logs/.gitkeep
+.DS_Store

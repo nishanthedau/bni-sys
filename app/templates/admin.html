@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+{% block title %}Admin · Referral Portal{% endblock %}
+{% block body %}
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark">BN</span>
+    Referral Portal
+  </div>
+  <nav class="topbar-links">
+    <a class="link-btn" href="/">Dashboard</a>
+    <button class="link-btn active">Admin</button>
+    <button class="link-btn danger" id="logout-btn">Sign out</button>
+  </nav>
+</header>
+
+<main class="wrap wrap-wide">
+  <div class="admin-head">
+    <h1>Admin console</h1>
+    <p>Manage members, meetings and referral activity.</p>
+  </div>
+
+  <nav class="tabs">
+    <button class="tab active" data-tab="overview">Overview</button>
+    <button class="tab" data-tab="members">Members</button>
+    <button class="tab" data-tab="meetings">Meetings</button>
+    <button class="tab" data-tab="referrals">Referrals</button>
+  </nav>
+
+  <!-- Overview -->
+  <section id="tab-overview" class="tab-panel">
+    <div class="stats grid-3 section">
+      <div class="card stat">
+        <span class="num" id="st-members">–</span>
+        <span class="label">Members</span>
+      </div>
+      <div class="card stat">
+        <span class="num" id="st-meetings">–</span>
+        <span class="label">Meetings</span>
+      </div>
+      <div class="card stat">
+        <span class="num" id="st-referrals">–</span>
+        <span class="label">Referrals</span>
+      </div>
+    </div>
+    <div class="section">
+      <h2 class="section-title">Latest meeting attendance</h2>
+      <div id="st-attendance" class="card card-pad"></div>
+    </div>
+    <div class="section">
+      <h2 class="section-title">Top givers</h2>
+      <div id="st-givers" class="card card-pad"></div>
+    </div>
+  </section>
+
+  <!-- Members -->
+  <section id="tab-members" class="tab-panel hidden">
+    <div class="toolbar">
+      <h2>Members</h2>
+      <button class="btn" id="add-member-btn">+ Add member</button>
+    </div>
+    <div id="members-table" class="table-wrap"></div>
+  </section>
+
+  <!-- Meetings -->
+  <section id="tab-meetings" class="tab-panel hidden">
+    <div class="toolbar">
+      <h2>Meetings</h2>
+      <button class="btn" id="add-meeting-btn">+ New meeting</button>
+    </div>
+    <div id="meetings-table" class="table-wrap"></div>
+  </section>
+
+  <!-- Referrals -->
+  <section id="tab-referrals" class="tab-panel hidden">
+    <div class="toolbar">
+      <h2>All referrals</h2>
+    </div>
+    <div id="referrals-table" class="table-wrap"></div>
+  </section>
+</main>
+
+<!-- Member modal -->
+<div class="modal-overlay" id="member-modal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="member-modal-title">Add member</h3>
+      <button class="icon-btn" data-close="member-modal">✕</button>
+    </div>
+    <form id="member-form" enctype="multipart/form-data">
+      <input type="hidden" id="mf-id">
+      <div class="field">
+        <label for="mf-name">Full name</label>
+        <input type="text" id="mf-name" required placeholder="Aisha Khan">
+      </div>
+      <div class="row">
+        <div class="field">
+          <label for="mf-number">Member number</label>
+          <input type="text" id="mf-number" required placeholder="BNI007">
+        </div>
+        <div class="field">
+          <label for="mf-profession">Profession</label>
+          <input type="text" id="mf-profession" placeholder="Real Estate Consultant">
+        </div>
+      </div>
+      <div class="field">
+        <label for="mf-password">Password <span class="hint">(blank keeps current on edit)</span></label>
+        <input type="password" id="mf-password" placeholder="Set a sign-in password">
+      </div>
+      <div class="field">
+        <label for="mf-photo">Profile photo</label>
+        <input type="file" id="mf-photo" accept="image/*">
+      </div>
+      <div class="row">
+        <button class="btn btn-block" type="submit">Save member</button>
+        <button class="btn btn-subtle btn-block" type="button" data-close="member-modal">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Meeting modal -->
+<div class="modal-overlay" id="meeting-modal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="meeting-modal-title">New meeting</h3>
+      <button class="icon-btn" data-close="meeting-modal">✕</button>
+    </div>
+    <form id="meeting-form">
+      <input type="hidden" id="mt-id">
+      <div class="field">
+        <label for="mt-name">Meeting name</label>
+        <input type="text" id="mt-name" required placeholder="Weekly Meeting - Aug 13">
+      </div>
+      <div class="field">
+        <label for="mt-date">Date</label>
+        <input type="date" id="mt-date" required>
+      </div>
+      <div class="row">
+        <button class="btn btn-block" type="submit">Save meeting</button>
+        <button class="btn btn-subtle btn-block" type="button" data-close="meeting-modal">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Attendance modal -->
+<div class="modal-overlay" id="attendance-modal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="attendance-title">Mark attendance</h3>
+      <button class="icon-btn" data-close="attendance-modal">✕</button>
+    </div>
+    <div class="attend-list" id="attendance-list"></div>
+    <div class="mt">
+      <button class="btn btn-block" id="attendance-save">Save attendance</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="/static/js/admin.js"></script>
+{% endblock %}

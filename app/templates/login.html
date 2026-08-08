@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Sign in · Referral Portal{% endblock %}
+{% block body %}
+<main class="login-shell">
+  <div class="card login-card">
+    <div class="brand">
+      <span class="brand-mark">BN</span>
+      Referral Portal
+    </div>
+    <p class="login-sub">Sign in with your member number</p>
+
+    <div id="error-box" class="error-box hidden"></div>
+
+    <form id="login-form" novalidate>
+      <div class="field">
+        <label for="member_number">Member number</label>
+        <input type="text" id="member_number" name="member_number" placeholder="BNI001" autocomplete="username" required autofocus>
+      </div>
+      <div class="field">
+        <label for="password">Password</label>
+        <input type="password" id="password" name="password" placeholder="••••••••" autocomplete="current-password" required>
+      </div>
+      <button class="btn btn-block" id="login-btn" type="submit">Sign in</button>
+    </form>
+
+    <p class="login-foot">Demo: BNI001 / pass123 · Admin: ADMIN001 / admin123</p>
+  </div>
+</main>
+{% endblock %}
+{% block scripts %}
+<script src="/static/js/login.js"></script>
+{% endblock %}
