@@ -16,7 +16,7 @@
 <main class="wrap wrap-wide">
   <div class="admin-head">
     <h1>Admin console</h1>
-    <p>Manage members, meetings and referral activity.</p>
+    <p>Manage members, meetings, referrals and see who's using the portal.</p>
   </div>
 
   <nav class="tabs">
@@ -24,6 +24,8 @@
     <button class="tab" data-tab="members">Members</button>
     <button class="tab" data-tab="meetings">Meetings</button>
     <button class="tab" data-tab="referrals">Referrals</button>
+    <button class="tab" data-tab="requests">Requests</button>
+    <button class="tab" data-tab="tracking">Tracking</button>
   </nav>
 
   <!-- Overview -->
@@ -49,6 +51,10 @@
     <div class="section">
       <h2 class="section-title">Top givers</h2>
       <div id="st-givers" class="card card-pad"></div>
+    </div>
+    <div class="section">
+      <h2 class="section-title">Portal activity</h2>
+      <div id="st-activity" class="card card-pad"></div>
     </div>
   </section>
 
@@ -76,6 +82,38 @@
       <h2>All referrals</h2>
     </div>
     <div id="referrals-table" class="table-wrap"></div>
+  </section>
+
+  <!-- Requests -->
+  <section id="tab-requests" class="tab-panel hidden">
+    <div class="toolbar">
+      <h2>Referral requests</h2>
+    </div>
+    <div id="requests-table" class="table-wrap"></div>
+  </section>
+
+  <!-- Tracking / analytics -->
+  <section id="tab-tracking" class="tab-panel hidden">
+    <div class="section">
+      <h2 class="section-title">Logins</h2>
+      <div id="tracking-logins" class="card card-pad"></div>
+    </div>
+    <div class="section">
+      <h2 class="section-title">Where members are signing in from</h2>
+      <div id="tracking-places" class="card card-pad"></div>
+    </div>
+    <div class="section">
+      <h2 class="section-title">Devices & browsers</h2>
+      <div id="tracking-devices" class="card card-pad"></div>
+    </div>
+    <div class="section">
+      <h2 class="section-title">Active sessions</h2>
+      <div id="tracking-sessions" class="card card-pad"></div>
+    </div>
+    <div class="section">
+      <h2 class="section-title">Recent activity</h2>
+      <div id="tracking-activity" class="card card-pad"></div>
+    </div>
   </section>
 </main>
 

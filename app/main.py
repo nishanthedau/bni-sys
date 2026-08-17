@@ -10,7 +10,9 @@ from fastapi.templating import Jinja2Templates
 from app.api import admin, auth, dashboard
 from app.core.config import PHOTO_DIR, get_settings
 from app.core.logging import get_logger, setup_logging
+from app.db import get_store
 from app.services.errors import ServiceError
+from app.services.seed import seed
 
 settings = get_settings()
 setup_logging()
@@ -18,7 +20,10 @@ logger = get_logger("app")
 
 BASE_DIR = Path(__file__).resolve().parent
 
-app = FastAPI(title="BNI Referral Portal", version="0.1.0")
+app = FastAPI(title="BNI Referral Portal", version="0.2.0")
+
+store = get_store()
+seed(store)
 
 app.include_router(auth.router)
 app.include_router(dashboard.router)
@@ -50,7 +55,7 @@ async def request_logging(request: Request, call_next):
             response.status_code,
             duration_ms,
         )
-    response.headers["Cache-Control"] = "no-store"
+        response.headers["Cache-Control"] = "no-store"
     return response
 
 
@@ -88,6 +93,38 @@ async def unhandled_exception_handler(request: Request, exc: Exception):
 @app.get("/health")
 def health():
     return {"status": "ok"}
+
+
+@app.get("/manifest.webmanifest")
+def manifest():
+    return JSONResponse(
+        {
+            "name": "BNI Referral Portal",
+            "short_name": "Referrals",
+            "description": "BNI-style referral portal for your chapter.",
+            "start_url": "/",
+            "scope": "/",
+            "display": "standalone",
+            "orientation": "portrait",
+            "background_color": "#f2f5f8",
+            "theme_color": "#0b5394",
+            "icons": [
+                {
+                    "src": "/static/img/icon-192.png",
+                    "sizes": "192x192",
+                    "type": "image/png",
+                    "purpose": "any",
+                },
+                {
+                    "src": "/static/img/icon-512.png",
+                    "sizes": "512x512",
+                    "type": "image/png",
+                    "purpose": "any maskable",
+                },
+            ],
+        },
+        media_type="application/manifest+json",
+    )
 
 
 @app.get("/{path:path}", include_in_schema=False)

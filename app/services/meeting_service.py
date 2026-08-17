@@ -1,93 +1,135 @@
 import datetime
 
-from sqlalchemy import select
-from sqlalchemy.orm import Session
-
-from app.models.entities import Attendance, Meeting, User
+from app.db.base import Store
 from app.services.errors import NotFoundError, ServiceError
 
 
-def get_meeting(db: Session, meeting_id: int) -> Meeting:
-    meeting = db.get(Meeting, meeting_id)
+def _public(meeting: dict) -> dict:
+    return {
+        "id": meeting.get("id"),
+        "name": meeting.get("name"),
+        "date": meeting.get("date"),
+    }
+
+
+def get_meeting(store: Store, meeting_id: int) -> dict:
+    meeting = store.find_one("Meetings", id=str(meeting_id))
     if meeting is None:
         raise NotFoundError("Meeting not found.")
     return meeting
 
 
-def list_meetings(db: Session) -> list[Meeting]:
-    return list(db.scalars(select(Meeting).order_by(Meeting.date.desc(), Meeting.id.desc())))
+def list_meetings(store: Store) -> list[dict]:
+    meetings = store.read("Meetings")
+    return sorted(meetings, key=lambda m: (str(m.get("date", "")), str(m.get("id", ""))), reverse=True)
 
 
-def create_meeting(db: Session, *, name: str, date: datetime.date) -> Meeting:
+def create_meeting(store: Store, *, name: str, date: datetime.date) -> dict:
     if not name.strip():
         raise ServiceError("Meeting name is required.")
-    meeting = Meeting(name=name.strip(), date=date)
-    db.add(meeting)
-    db.commit()
-    db.refresh(meeting)
+    meeting = store.add(
+        "Meetings",
+        {
+            "name": name.strip(),
+            "date": date.isoformat(),
+            "created_at": datetime.datetime.now().isoformat(timespec="seconds"),
+        },
+    )
     return meeting
 
 
-def update_meeting(db: Session, meeting_id: int, *, name: str, date: datetime.date) -> Meeting:
-    meeting = get_meeting(db, meeting_id)
+def update_meeting(store: Store, meeting_id: int, *, name: str, date: datetime.date) -> dict:
+    meeting = get_meeting(store, meeting_id)
+    updates: dict = {}
     if name:
-        meeting.name = name.strip()
-    meeting.date = date
-    db.commit()
-    db.refresh(meeting)
-    return meeting
+        updates["name"] = name.strip()
+    updates["date"] = date.isoformat()
+    updated = store.update("Meetings", meeting_id, updates)
+    return updated or meeting
 
 
-def delete_meeting(db: Session, meeting_id: int) -> None:
-    meeting = get_meeting(db, meeting_id)
-    db.delete(meeting)
-    db.commit()
+def delete_meeting(store: Store, meeting_id: int) -> None:
+    get_meeting(store, meeting_id)
+    store.delete("Meetings", meeting_id)
 
 
-def _existing_attendance(db: Session, meeting_id: int) -> dict[int, Attendance]:
-    rows = db.scalars(select(Attendance).where(Attendance.meeting_id == meeting_id))
-    return {row.user_id: row for row in rows}
+def _marked(store: Store, meeting_id: int) -> dict[str, bool]:
+    return {
+        r["member_number"]: r.get("present") == "yes"
+        for r in store.read("Attendance")
+        if str(r.get("meeting_id", "")) == str(meeting_id)
+    }
 
 
-def get_attendance(db: Session, meeting_id: int) -> list[dict]:
+def get_attendance(store: Store, meeting_id: int) -> list[dict]:
     """All members with their presence for a meeting (None = not marked yet)."""
-    get_meeting(db, meeting_id)
-    marked = _existing_attendance(db, meeting_id)
-    members = db.scalars(select(User).order_by(User.name))
+    get_meeting(store, meeting_id)
+    marked = _marked(store, meeting_id)
+    members = list_members_sorted(store)
     return [
         {
-            "member": member.public_dict(),
-            "present": marked[member.id].present if member.id in marked else None,
+            "member": _member_public(m),
+            "present": marked.get(m["member_number"]) if m["member_number"] in marked else None,
         }
-        for member in members
+        for m in members
     ]
 
 
-def mark_attendance(db: Session, meeting_id: int, entries: list[dict]) -> None:
-    """Upsert attendance for a meeting. entries: [{user_id, present}]."""
-    get_meeting(db, meeting_id)
-    marked = _existing_attendance(db, meeting_id)
+def _member_public(member: dict) -> dict:
+    return {
+        "id": member.get("id"),
+        "member_number": member.get("member_number"),
+        "name": member.get("name"),
+        "profession": member.get("profession", ""),
+    }
+
+
+def list_members_sorted(store: Store) -> list[dict]:
+    return sorted(store.read("Members"), key=lambda m: str(m.get("name", "")).lower())
+
+
+def mark_attendance(store: Store, meeting_id: int, entries: list[dict]) -> None:
+    """Upsert attendance for a meeting. entries: [{member_number, present}]."""
+    get_meeting(store, meeting_id)
+    existing = store.read("Attendance")
+    by_key = {
+        (r["meeting_id"], r["member_number"]): r
+        for r in existing
+        if str(r.get("meeting_id", "")) == str(meeting_id)
+    }
     for entry in entries:
-        user_id, present = int(entry["user_id"]), bool(entry["present"])
-        if db.get(User, user_id) is None:
-            raise NotFoundError(f"Member {user_id} not found.")
-        record = marked.get(user_id)
-        if record is None:
-            db.add(Attendance(meeting_id=meeting_id, user_id=user_id, present=present))
+        number = str(entry["member_number"]).strip().upper()
+        present = bool(entry["present"])
+        if store.find_one("Members", member_number=number) is None:
+            raise NotFoundError(f"Member {number} not found.")
+        key = (str(meeting_id), number)
+        if key in by_key:
+            by_key[key]["present"] = "yes" if present else "no"
         else:
-            record.present = present
-    db.commit()
+            existing.append(
+                {
+                    "id": str((max((int(r.get("id", 0)) for r in existing), default=0)) + 1),
+                    "meeting_id": str(meeting_id),
+                    "member_number": number,
+                    "present": "yes" if present else "no",
+                    "created_at": datetime.datetime.now().isoformat(timespec="seconds"),
+                }
+            )
+    store.replace("Attendance", existing)
 
 
-def latest_attendance_status(db: Session, user_id: int) -> dict | None:
+def latest_attendance_status(store: Store, member_number: str) -> dict | None:
     """The member's presence at the most recent meeting, if any exists."""
-    meeting = db.scalar(select(Meeting).order_by(Meeting.date.desc(), Meeting.id.desc()).limit(1))
-    if meeting is None:
+    meetings = list_meetings(store)
+    if not meetings:
         return None
-    record = db.scalar(
-        select(Attendance).where(Attendance.meeting_id == meeting.id, Attendance.user_id == user_id)
+    meeting = meetings[0]
+    record = store.find_one(
+        "Attendance",
+        meeting_id=str(meeting["id"]),
+        member_number=str(member_number).strip().upper(),
     )
     return {
-        "meeting": meeting.public_dict(),
-        "present": record.present if record is not None else None,
+        "meeting": _public(meeting),
+        "present": (record.get("present") == "yes") if record else None,
     }

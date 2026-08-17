@@ -1,32 +1,38 @@
 from typing import Annotated
 
-from fastapi import Depends
+from fastapi import Depends, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from sqlalchemy.orm import Session
 
-from app.db.database import get_db
-from app.models.entities import User
-from app.services import auth_service
+from app.db import get_store
+from app.db.base import Store
+from app.services import auth_service, tracking_service
 
 bearer_scheme = HTTPBearer(auto_error=False)
 
-DbSession = Annotated[Session, Depends(get_db)]
+StoreDep = Annotated[Store, Depends(get_store)]
 
 
 def get_current_user(
-    db: DbSession,
+    store: StoreDep,
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer_scheme)],
-) -> User:
+) -> dict:
     token = credentials.credentials if credentials else None
-    return auth_service.get_user_from_token(db, token)
+    return auth_service.get_member_from_token(store, token)
 
 
-CurrentUser = Annotated[User, Depends(get_current_user)]
+CurrentUser = Annotated[dict, Depends(get_current_user)]
 
 
-def get_current_admin(current_user: CurrentUser) -> User:
+def get_current_admin(current_user: CurrentUser) -> dict:
     auth_service.ensure_admin(current_user)
     return current_user
 
 
-CurrentAdmin = Annotated[User, Depends(get_current_admin)]
+CurrentAdmin = Annotated[dict, Depends(get_current_admin)]
+
+
+def get_client_context(request: Request) -> tracking_service.ClientContext:
+    return tracking_service.build_client_context(request)
+
+
+ClientCtx = Annotated[tracking_service.ClientContext, Depends(get_client_context)]

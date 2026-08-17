@@ -61,16 +61,16 @@ def test_mark_attendance(client, admin_token):
     res = client.post(
         f"/api/admin/meetings/{meeting_id}/attendance",
         headers=auth(admin_token),
-        json=[{"user_id": 2, "present": True}, {"user_id": 3, "present": False}],
+        json=[{"member_number": "BNI001", "present": True}, {"member_number": "BNI002", "present": False}],
     )
     assert res.status_code == 200
 
     rows = client.get(
         f"/api/admin/meetings/{meeting_id}/attendance", headers=auth(admin_token)
     ).json()["rows"]
-    by_id = {row["member"]["id"]: row["present"] for row in rows}
-    assert by_id[2] is True
-    assert by_id[3] is False
+    by_number = {row["member"]["member_number"]: row["present"] for row in rows}
+    assert by_number["BNI001"] is True
+    assert by_number["BNI002"] is False
 
 
 def test_dashboard_stats(client, admin_token):
@@ -78,3 +78,26 @@ def test_dashboard_stats(client, admin_token):
     assert stats["total_members"] == 3
     assert stats["total_meetings"] == 1
     assert stats["total_referrals"] == 0
+
+
+def test_analytics_tracks_logins(client, admin_token):
+    client.post("/api/auth/login", json={"member_number": "BNI002", "password": "pass"})
+    client.post("/api/auth/login", json={"member_number": "BNI002", "password": "pass"})
+    analytics = client.get("/api/admin/analytics", headers=auth(admin_token)).json()
+    assert analytics["total_logins"] == 3  # admin_token login + two BNI002 logins
+    assert analytics["unique_logins"] == 2
+    assert [m["member_number"] for m in analytics["logins_by_member"]][0] == "BNI002"
+
+
+def test_sessions_and_requests_endpoints(client, admin_token, member_token):
+    sessions = client.get("/api/admin/sessions", headers=auth(admin_token)).json()
+    assert any(s["member_number"] == "BNI001" for s in sessions)
+
+    client.post(
+        "/api/referral-requests", headers=auth(member_token), json={"note": "Need an auditor."}
+    )
+    requests = client.get("/api/admin/requests", headers=auth(admin_token)).json()
+    assert any(r["note"] == "Need an auditor." for r in requests)
+
+    activity = client.get("/api/admin/activity", headers=auth(admin_token)).json()
+    assert any(a["action"] == "post_request" for a in activity)

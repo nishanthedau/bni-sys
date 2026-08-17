@@ -26,6 +26,8 @@ document.querySelectorAll(".tab").forEach((tab) => {
     if (tab.dataset.tab === "members") loadMembers();
     if (tab.dataset.tab === "meetings") loadMeetings();
     if (tab.dataset.tab === "referrals") loadReferrals();
+    if (tab.dataset.tab === "requests") loadRequests();
+    if (tab.dataset.tab === "tracking") loadTracking();
   });
 });
 
@@ -95,14 +97,24 @@ function loadOverview() {
                   <span class="history-dir">${esc(g.name)}</span>
                   <span class="history-meta">${g.count} given</span>
                 </div>
-                <div style="height:6px;background:var(--surface-2);border-radius:999px;margin-top:8px;overflow:hidden">
-                  <div style="width:${pct}%;height:100%;background:var(--accent);border-radius:999px"></div>
-                </div>
+                <div class="bar" style="margin-top:8px"><div style="width:${pct}%"></div></div>
               </div>
             </div>`;
           })
           .join("");
       }
+
+      api("/api/admin/analytics")
+        .then((a) => {
+          document.getElementById("st-activity").innerHTML = `
+            <div class="kv"><span class="k">Total sign-ins</span><span class="v">${a.total_logins}</span></div>
+            <div class="kv"><span class="k">Members who signed in</span><span class="v">${a.unique_logins}</span></div>
+            <div class="kv"><span class="k">Sign-ins in the last ${a.days} days</span><span class="v">${a.logins_last_7_days}</span></div>
+            <div class="kv"><span class="k">Failed sign-in attempts</span><span class="v">${a.failed_logins}</span></div>
+            <div class="kv"><span class="k">Active members (${a.days} days)</span><span class="v">${a.active_members_7d}</span></div>
+            <div class="kv"><span class="k">Current sessions</span><span class="v">${a.sessions_active}</span></div>`;
+        })
+        .catch(() => {});
     })
     .catch((err) => toast(err.message, "error"));
 }
@@ -141,10 +153,10 @@ function loadMembers() {
         </table>`;
 
       wrap.querySelectorAll("[data-edit-member]").forEach((btn) =>
-        btn.addEventListener("click", () => editMember(Number(btn.dataset.editMember)))
+        btn.addEventListener("click", () => editMember(btn.dataset.editMember))
       );
       wrap.querySelectorAll("[data-del-member]").forEach((btn) =>
-        btn.addEventListener("click", () => deleteMember(Number(btn.dataset.delMember)))
+        btn.addEventListener("click", () => deleteMember(btn.dataset.delMember))
       );
     })
     .catch((err) => toast(err.message, "error"));
@@ -240,13 +252,13 @@ function loadMeetings() {
         </table>`;
 
       wrap.querySelectorAll("[data-attend-meeting]").forEach((btn) =>
-        btn.addEventListener("click", () => openAttendance(Number(btn.dataset.attendMeeting)))
+        btn.addEventListener("click", () => openAttendance(btn.dataset.attendMeeting))
       );
       wrap.querySelectorAll("[data-edit-meeting]").forEach((btn) =>
-        btn.addEventListener("click", () => editMeeting(Number(btn.dataset.editMeeting)))
+        btn.addEventListener("click", () => editMeeting(btn.dataset.editMeeting))
       );
       wrap.querySelectorAll("[data-del-meeting]").forEach((btn) =>
-        btn.addEventListener("click", () => deleteMeeting(Number(btn.dataset.delMeeting)))
+        btn.addEventListener("click", () => deleteMeeting(btn.dataset.delMeeting))
       );
     })
     .catch((err) => toast(err.message, "error"));
@@ -326,7 +338,7 @@ function openAttendance(meetingId) {
               </div>
             </div>
             <label class="switch" title="Present">
-              <input type="checkbox" data-member="${row.member.id}" ${checked ? "checked" : ""}>
+              <input type="checkbox" data-member="${esc(row.member.member_number)}" ${checked ? "checked" : ""}>
               <span class="track"></span>
             </label>
           </div>`;
@@ -342,7 +354,7 @@ document.getElementById("attendance-save").addEventListener("click", () => {
   const meeting = state.currentAttendanceMeeting;
   if (!meeting) return;
   const entries = [...document.querySelectorAll("#attendance-list input[data-member]")].map((box) => ({
-    user_id: Number(box.dataset.member),
+    member_number: box.dataset.member,
     present: box.checked,
   }));
   api(`/api/admin/meetings/${meeting.id}/attendance`, { method: "POST", body: entries })
@@ -366,7 +378,7 @@ function loadReferrals() {
       }
       wrap.innerHTML = `
         <table>
-          <thead><tr><th>From</th><th>To</th><th>Note</th><th>When</th></tr></thead>
+          <thead><tr><th>From</th><th>To</th><th>Note</th><th>Status</th><th>When</th></tr></thead>
           <tbody>
             ${referrals
               .map(
@@ -375,12 +387,139 @@ function loadReferrals() {
                 <td><div class="cell-user">${avatarHtml(r.from_user, "sm")}<span class="name">${esc(r.from_user.name)}</span></div></td>
                 <td><div class="cell-user">${avatarHtml(r.to_user, "sm")}<span class="name">${esc(r.to_user.name)}</span></div></td>
                 <td class="muted" style="max-width:320px">${esc(r.note) || "—"}</td>
+                <td><span class="status-tag ${esc(r.status) === "closed" ? "closed" : "open"}">${esc(r.status)}</span></td>
                 <td class="faint">${fmtDateTime(r.created_at)}</td>
               </tr>`
               )
               .join("")}
           </tbody>
         </table>`;
+    })
+    .catch((err) => toast(err.message, "error"));
+}
+
+/* ---------- Requests ---------- */
+
+function loadRequests() {
+  api("/api/admin/requests")
+    .then((requests) => {
+      const wrap = document.getElementById("requests-table");
+      if (!requests.length) {
+        wrap.innerHTML = `<div class="empty">No referral requests yet.</div>`;
+        return;
+      }
+      wrap.innerHTML = `
+        <table>
+          <thead><tr><th>Member</th><th>Note</th><th>Status</th><th>When</th></tr></thead>
+          <tbody>
+            ${requests
+              .map(
+                (r) => `
+              <tr>
+                <td><div class="cell-user">${avatarHtml(r.user, "sm")}<span class="name">${esc(r.user.name)}</span></div></td>
+                <td class="muted">${esc(r.note)}</td>
+                <td><span class="tag ${r.status === "fulfilled" ? "ok" : "muted"}">${esc(r.status)}</span></td>
+                <td class="faint">${fmtDateTime(r.created_at)}</td>
+              </tr>`
+              )
+              .join("")}
+          </tbody>
+        </table>`;
+    })
+    .catch((err) => toast(err.message, "error"));
+}
+
+/* ---------- Tracking / analytics ---------- */
+
+function barRows(items, max) {
+  if (!items || !items.length) return `<div class="empty">No data yet.</div>`;
+  return items
+    .map((item) => {
+      const pct = max ? (item.count / max) * 100 : 0;
+      return `
+      <div class="bar-row">
+        <div class="bar-label"><span>${esc(item.value) || "unknown"}</span><span class="count">${item.count}</span></div>
+        <div class="bar"><div style="width:${pct}%"></div></div>
+      </div>`;
+    })
+    .join("");
+}
+
+function loadTracking() {
+  api("/api/admin/analytics")
+    .then((a) => {
+      const logins = document.getElementById("tracking-logins");
+      const byMember = a.logins_by_member || [];
+      logins.innerHTML = `
+        <div class="kv"><span class="k">Total sign-ins</span><span class="v">${a.total_logins}</span></div>
+        <div class="kv"><span class="k">Members who signed in</span><span class="v">${a.unique_logins}</span></div>
+        <div class="kv"><span class="k">Sign-ins, last ${a.days} days</span><span class="v">${a.logins_last_7_days}</span></div>
+        <div class="kv"><span class="k">Active members (${a.days} days)</span><span class="v">${a.active_members_7d}</span></div>
+        <div class="kv"><span class="k">Current sessions</span><span class="v">${a.sessions_active}</span></div>
+        <h3 style="margin-top:16px">Sign-ins by day</h3>
+        ${barRows(a.logins_by_day, Math.max(...(a.logins_by_day || []).map((d) => d.count), 1))}
+        <h3 style="margin-top:16px">Sign-ins by member</h3>
+        ${barRows(byMember, Math.max(...byMember.map((m) => m.count), 1))}`;
+
+      const places = document.getElementById("tracking-places");
+      places.innerHTML = `
+        <h3>Countries</h3>${barRows(a.countries, a.countries.length ? a.countries[0].count : 1)}
+        <h3 style="margin-top:16px">Cities</h3>${barRows(a.cities, a.cities.length ? a.cities[0].count : 1)}
+        <h3 style="margin-top:16px">Internet providers</h3>${barRows(a.isps, a.isps.length ? a.isps[0].count : 1)}`;
+
+      const devices = document.getElementById("tracking-devices");
+      devices.innerHTML = `
+        <div class="stat-grid">
+          <div><h3>Device</h3>${barRows(a.devices, a.devices.length ? a.devices[0].count : 1)}</div>
+          <div><h3>Operating system</h3>${barRows(a.os, a.os.length ? a.os[0].count : 1)}</div>
+          <div><h3>Browser</h3>${barRows(a.browsers, a.browsers.length ? a.browsers[0].count : 1)}</div>
+        </div>`;
+
+      const latest = document.getElementById("tracking-activity");
+      const lat = a.latest_logins || [];
+      latest.innerHTML = lat.length
+        ? `<table class="mini-table">
+             <thead><tr><th>Member</th><th>From</th><th>Device</th><th>When</th></tr></thead>
+             <tbody>
+               ${lat
+                 .map(
+                   (l) => `
+                 <tr>
+                   <td><span class="name">${esc(l.name)}</span></td>
+                   <td class="muted">${esc(l.city || "—")}${l.country ? ", " + esc(l.country) : ""}<br>
+                       <span class="faint">${esc(l.isp || "")}</span></td>
+                   <td class="muted">${esc(l.browser)} on ${esc(l.os)} (${esc(l.device)})<br>
+                       <span class="faint">${esc(l.screen_size || "")} · ${esc(l.timezone || "")}</span></td>
+                   <td class="faint">${fmtDateTime(l.created_at)}</td>
+                 </tr>`
+                 )
+                 .join("")}
+             </tbody>
+           </table>`
+        : `<div class="empty">No sign-ins yet.</div>`;
+
+      return api("/api/admin/sessions");
+    })
+    .then((sessions) => {
+      const el = document.getElementById("tracking-sessions");
+      el.innerHTML = sessions.length
+        ? `<table class="mini-table">
+             <thead><tr><th>Member</th><th>Token</th><th>Signed in</th><th>Expires</th></tr></thead>
+             <tbody>
+               ${sessions
+                 .map(
+                   (s) => `
+                 <tr>
+                   <td><span class="name">${esc(s.name)}</span> <span class="faint">${esc(s.member_number)}</span></td>
+                   <td class="muted">${esc(s.token)}</td>
+                   <td class="faint">${fmtDateTime(s.created_at)}</td>
+                   <td class="faint">${fmtDateTime(s.expires_at)}</td>
+                 </tr>`
+                 )
+                 .join("")}
+             </tbody>
+           </table>`
+        : `<div class="empty">No active sessions.</div>`;
     })
     .catch((err) => toast(err.message, "error"));
 }

@@ -49,13 +49,18 @@ class MeetingUpdate(BaseModel):
 
 
 class AttendanceEntry(BaseModel):
-    user_id: int
+    member_number: str = Field(min_length=1, max_length=20)
     present: bool
 
 
 class ReferralCreate(BaseModel):
-    to_user_id: int
+    to_member_number: str = Field(min_length=1, max_length=20)
     note: str = Field(min_length=1, max_length=1000)
+
+    @field_validator("to_member_number")
+    @classmethod
+    def normalize_number(cls, value: str) -> str:
+        return value.strip().upper()
 
 
 class ReferralRequestCreate(BaseModel):

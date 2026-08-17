@@ -43,11 +43,9 @@ def test_fulfill_request_sends_referral(client, member_token, admin_token):
     assert res.status_code == 200
     assert res.json()["referral"]["to_user"]["name"] == "Alice"
 
-    # Referral counts reflect the fulfill action.
     dash = client.get("/api/dashboard", headers=auth(member_token)).json()
     assert dash["counts"]["received"] == 1
 
-    # Request is now closed and can't be fulfilled twice.
     my_requests = client.get("/api/referral-requests", headers=auth(member_token)).json()["my_requests"]
     assert my_requests[0]["status"] == "fulfilled"
 

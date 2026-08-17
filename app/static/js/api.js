@@ -1,4 +1,4 @@
-/* Shared helpers: token storage, fetch wrapper, toasts, avatars. */
+/* Shared helpers: token storage, fetch wrapper, toasts, avatars, device info. */
 
 const TOKEN_KEY = "bni_token";
 
@@ -14,9 +14,22 @@ function clearToken() {
   localStorage.removeItem(TOKEN_KEY);
 }
 
+/* Device/screen/timezone/language volunteered to the tracking layer. */
+const CLIENT_INFO = (() => {
+  try {
+    return {
+      "X-Client-Screen": `${screen.width}x${screen.height}`,
+      "X-Client-Timezone": Intl.DateTimeFormat().resolvedOptions().timeZone || "",
+      "X-Client-Language": (navigator.language || "") + " " + (navigator.languages || []).join(", "),
+    };
+  } catch {
+    return {};
+  }
+})();
+
 function api(path, options = {}) {
   const opts = options || {};
-  const headers = { ...(opts.headers || {}) };
+  const headers = { ...CLIENT_INFO, ...(opts.headers || {}) };
   if (getToken()) headers["Authorization"] = `Bearer ${getToken()}`;
 
   let body = opts.body;
@@ -78,7 +91,7 @@ function avatarHtml(user, size = "") {
 }
 
 function fmtDate(iso) {
-  return new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+  return new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 }
 
 function fmtDateTime(iso) {

@@ -37,9 +37,16 @@ function renderHistory(referrals) {
   }
   list.innerHTML = referrals
     .map((ref) => {
-      const out = ref.from_user.id === currentUser.id;
+      const out = ref.from_user.member_number === currentUser.member_number;
       const peer = out ? ref.to_user : ref.from_user;
       const arrow = out ? "→" : "←";
+      const received = !out;
+      const open = ref.status !== "closed";
+      const statusTag = `<span class="status-tag ${open ? "open" : "closed"}">${open ? "open" : "done"}</span>`;
+      const action =
+        received && open
+          ? `<button class="btn btn-subtle close-ref-btn" data-close-ref="${esc(ref.id)}" type="button">Mark done</button>`
+          : "";
       return `
         <div class="history-row">
           ${avatarHtml(peer, "sm")}
@@ -50,16 +57,38 @@ function renderHistory(referrals) {
                 ${out ? "Given to" : "Received from"}
                 <span class="peer">${esc(peer.name)}</span>
               </span>
+              ${statusTag}
             </div>
             ${ref.note ? `<p class="history-note">${esc(ref.note)}</p>` : ""}
-            <div class="history-meta">${fmtDateTime(ref.created_at)}${ref.meeting ? ` · ${esc(ref.meeting.name)}` : ""}</div>
+            <div class="history-meta">${fmtDateTime(ref.created_at)}${ref.meeting ? ` · ${esc(ref.meeting.name)}` : ""} ${action}</div>
           </div>
         </div>`;
     })
     .join("");
 }
 
+function renderFollowup(counts) {
+  const hint = document.getElementById("followup-hint");
+  const open = counts.received_open || 0;
+  if (open > 0) {
+    hint.textContent = `${open} referral${open === 1 ? "" : "s"} waiting for your follow-up. Don't forget to close them.`;
+    hint.classList.remove("hidden");
+  } else {
+    hint.classList.add("hidden");
+  }
+}
+
 let currentUser = null;
+
+function reloadDashboard() {
+  return api("/api/dashboard").then((data) => {
+    document.getElementById("count-given").textContent = data.counts.given;
+    document.getElementById("count-received").textContent = data.counts.received;
+    renderFollowup(data.counts);
+    renderHistory(data.recent_referrals);
+    return data;
+  });
+}
 
 api("/api/dashboard")
   .then((data) => {
@@ -68,6 +97,7 @@ api("/api/dashboard")
     renderAttendance(data.attendance);
     document.getElementById("count-given").textContent = data.counts.given;
     document.getElementById("count-received").textContent = data.counts.received;
+    renderFollowup(data.counts);
     renderHistory(data.recent_referrals);
     if (data.user.role === "admin") {
       const link = document.getElementById("admin-link");
@@ -77,12 +107,29 @@ api("/api/dashboard")
   })
   .catch(() => {});
 
+document.getElementById("history-list").addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-close-ref]");
+  if (!btn) return;
+  btn.disabled = true;
+  btn.textContent = "Closing…";
+  api(`/api/referrals/${btn.dataset.closeRef}/close`, { method: "POST" })
+    .then((data) => {
+      toast(data.detail);
+      return reloadDashboard();
+    })
+    .catch((err) => {
+      toast(err.message, "error");
+      btn.disabled = false;
+      btn.textContent = "Mark done";
+    });
+});
+
 api("/api/members")
   .then((members) => {
     memberSelect.innerHTML =
       `<option value="" disabled selected>Choose a member…</option>` +
       members
-        .map((m) => `<option value="${m.id}">${esc(m.name)} · ${esc(m.member_number)}</option>`)
+        .map((m) => `<option value="${esc(m.member_number)}">${esc(m.name)} · ${esc(m.member_number)}</option>`)
         .join("");
   })
   .catch(() => {});
@@ -101,16 +148,12 @@ form.addEventListener("submit", (event) => {
   }
   submitBtn.disabled = true;
   submitBtn.textContent = "Sending…";
-  const payload = { to_user_id: Number(memberSelect.value), note };
+  const payload = { to_member_number: memberSelect.value, note };
   api("/api/referrals", { method: "POST", body: payload })
     .then((data) => {
       form.reset();
       toast(data.detail);
-      return api("/api/dashboard");
-    })
-    .then((data) => {
-      document.getElementById("count-given").textContent = data.counts.given;
-      renderHistory(data.recent_referrals);
+      return reloadDashboard();
     })
     .catch((err) => toast(err.message, "error"))
     .finally(() => {
@@ -186,13 +229,9 @@ document.getElementById("requests-list").addEventListener("submit", (e) => {
   api(`/api/referral-requests/${row.dataset.requestId}/fulfill`, { method: "POST", body: { note } })
     .then((data) => {
       toast(data.detail);
-      return api("/api/dashboard");
+      return reloadDashboard();
     })
-    .then((data) => {
-      document.getElementById("count-given").textContent = data.counts.given;
-      renderHistory(data.recent_referrals);
-      return api("/api/referral-requests");
-    })
+    .then(() => api("/api/referral-requests"))
     .then(renderRequests)
     .catch((err) => toast(err.message, "error"));
 });

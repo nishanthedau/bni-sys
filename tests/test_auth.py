@@ -1,3 +1,6 @@
+from tests.conftest import auth
+
+
 def test_login_success(client):
     res = client.post("/api/auth/login", json={"member_number": "BNI001", "password": "pass"})
     assert res.status_code == 200
@@ -17,6 +20,11 @@ def test_login_unknown_member(client):
     assert res.status_code == 401
 
 
+def test_login_case_insensitive(client):
+    res = client.post("/api/auth/login", json={"member_number": "bni001", "password": "pass"})
+    assert res.status_code == 200
+
+
 def test_me_requires_token(client):
     assert client.get("/api/auth/me").status_code == 401
 
@@ -32,5 +40,22 @@ def test_logout_invalidates_token(client, member_token):
     assert client.get("/api/auth/me", headers=auth(member_token)).status_code == 401
 
 
-def auth(token):
-    return {"Authorization": f"Bearer {token}"}
+def test_login_recorded(client, store):
+    res = client.post(
+        "/api/auth/login",
+        json={"member_number": "BNI001", "password": "pass"},
+        headers={
+            "X-Client-Screen": "390x844",
+            "X-Client-Timezone": "Asia/Kolkata",
+            "X-Client-Language": "en-IN",
+        },
+    )
+    assert res.status_code == 200
+    logins = store.read("Logins")
+    assert len(logins) == 1
+    assert logins[0]["member_number"] == "BNI001"
+    assert logins[0]["screen_size"] == "390x844"
+    assert logins[0]["timezone"] == "Asia/Kolkata"
+    assert logins[0]["language"] == "en-IN"
+    activity = store.read("Activity")
+    assert activity[0]["action"] == "login"

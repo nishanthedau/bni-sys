@@ -3,9 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="dark">
-  <title>{% block title %}Referral Portal{% endblock %}</title>
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#0b5394">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Referrals">
+  <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/static/img/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png">
+  <title>{% block title %}Referral Portal{% endblock %}</title>
   <link rel="stylesheet" href="/static/css/app.css">
   {% block head %}{% endblock %}
 </head>
@@ -14,5 +21,10 @@
   {% block body %}{% endblock %}
   <script src="/static/js/api.js"></script>
   {% block scripts %}{% endblock %}
+  <script>
+    if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+      navigator.serviceWorker.register("/static/sw.js").catch(function () {});
+    }
+  </script>
 </body>
 </html>

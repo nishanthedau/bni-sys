@@ -6,6 +6,7 @@ __pycache__/
 .ruff_cache/
 storage/photos/*
 storage/logs/*
+storage/credentials.json
 !storage/photos/.gitkeep
 !storage/logs/.gitkeep
 .DS_Store
